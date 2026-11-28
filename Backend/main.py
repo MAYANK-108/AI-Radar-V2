@@ -32,3 +32,31 @@ def get_article(article_id: int, db: Session = Depends(get_db)):
     if article is None:
         raise HTTPException(status_code=404, detail="Article not found")
     return article
+
+@app.post("/scan")
+def scan(db: Session = Depends(get_db)):
+    articles = fetch_articles()
+    new = skipped = failed = 0
+
+    for item in articles:
+        already_saved = db.query(Article).filter(Article.url == item["url"]).first()
+        if already_saved:
+            skipped += 1
+            continue
+
+        score = score_article(item["title"], item["summary"])
+        if score is None:
+            failed += 1
+            continue
+
+        db.add(Article(
+            title=item["title"],
+            url=item["url"],
+            source=item["source"],
+            score=score,
+            summary=item["summary"],
+        ))
+        db.commit()
+        new += 1
+
+    return {"fetched": len(articles), "new": new, "skipped": skipped, "failed": failed}

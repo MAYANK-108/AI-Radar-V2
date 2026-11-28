@@ -35,19 +35,30 @@ def call_groq(prompt):
 def score_article(title: str, summary: str | None) -> int | None:
     clean_summary = summary if (summary and summary.strip()) else "No summary provided."
     
-    prompt = f"""Evaluate the article below using a 1-10 scale.
+    prompt = f"""Evaluate the article below and reply with a score from 1 to 10.
 
-SCORING MATRIX:
-- Score 8-10: Net-new, actionable consumer AI tool or major functional product update live right now.
-- Modifiers (Cap at 10): +2 if entirely Free (no card required), +1 if Open Source, -1 if Paid-Only (no free tier).
-- Hard Cap Max 3: Corporate adoption news, academic papers/theory, opinions/policy, or future waitlists/announcements without a live tool interface.
+STEP 1 - Is it about AI?
+- If the item is not about AI (consumer apps, hardware, general tech or business news), score it 1-2 and stop.
 
-OUTPUT SPECIFICATION:
-Reply with ONLY a single raw digit from 1 to 10. No conversational filler, formatting, or prefixes.
+STEP 2 - Base score (AI items only):
+- 8-10: A new AI tool, product or major feature update that people can use right now.
+- Hard cap of 3: corporate adoption news, funding or business news, academic research, opinion or policy pieces, and announcements or waitlists with nothing usable today.
+
+STEP 3 - Modifiers (cap the final score at 10):
+- Apply a modifier ONLY if the title or summary clearly states it. Never assume.
+- +2 if it states the tool is free (no card required)
+- +1 if it states the project is open source
+- -1 if it states it is paid-only with no free tier
+- If price or source code is not mentioned, add or subtract nothing.
+
+UNCERTAIN ITEMS:
+- If the title and summary do not give enough information to tell whether this is about AI, reply UNKNOWN.
+
+OUTPUT:
+Reply with ONLY a single whole number from 1 to 10, or the word UNKNOWN. No other text.
 
 Article Title: {title}
 Summary: {clean_summary}"""
-
     try:
         return call_groq(prompt)
 
