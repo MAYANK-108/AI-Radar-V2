@@ -9,3 +9,26 @@ from scorer import score_article
 app = FastAPI()
 Base.metadata.create_all(bind=engine)
 
+@app.get("/articles", response_model=list[ArticleResponse])
+def get_articles(
+    min_score: int | None = None,
+    source: str | None = None,
+    limit: int = Query(20, ge=1, le=100),
+    db: Session = Depends(get_db),
+):
+    query = db.query(Article)
+
+    if min_score is not None:
+        query = query.filter(Article.score >= min_score)
+    if source is not None:
+        query = query.filter(Article.source == source)
+
+    return query.order_by(Article.discovered_at.desc()).limit(limit).all()
+
+
+@app.get("/articles/{article_id}", response_model=ArticleResponse)
+def get_article(article_id: int, db: Session = Depends(get_db)):
+    article = db.get(Article, article_id)
+    if article is None:
+        raise HTTPException(status_code=404, detail="Article not found")
+    return article
