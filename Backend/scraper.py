@@ -30,17 +30,24 @@ def clean_summary(raw):
 def fetch_articles():
     articles = []
     for feed in RSS_FEEDS:
-        parsed = feedparser.parse(feed["url"])
-        for entry in parsed.entries[:ENTRIES_PER_FEED]:
-            url = entry.get("link")
-            if not url:
+        try:
+            parsed = feedparser.parse(feed["url"])
+            if parsed.bozo and not parsed.entries:
+                print(f"⚠️ Skipping {feed['source']}: feed could not be parsed")
                 continue
-            articles.append({
-                "title": entry.get("title", "No title found"),
-                "summary": clean_summary(entry.get("summary")),
-                "url": url,
-                "source": feed["source"],
-            })
+            for entry in parsed.entries[:ENTRIES_PER_FEED]:
+                url = entry.get("link")
+                if not url:
+                    continue
+                articles.append({
+                    "title": entry.get("title", "No title found"),
+                    "summary": clean_summary(entry.get("summary")),
+                    "url": url,
+                    "source": feed["source"],
+                })
+        except Exception as e:
+            print(f"❌ Error fetching {feed['source']}: {e}")
+            continue
     return articles
 
 

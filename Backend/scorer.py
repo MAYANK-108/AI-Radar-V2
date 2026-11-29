@@ -1,13 +1,19 @@
 import os
 import re
 import time
+import logging
 from dotenv import load_dotenv
 from groq import Groq, RateLimitError, APIStatusError
 from scraper import fetch_articles
 
 load_dotenv()
 GROQ_API = os.getenv("GROQ_API_KEY")
-GROQ_MODEL = "openai/gpt-oss-20b"  
+GROQ_MODEL = "openai/gpt-oss-20b"
+
+logger = logging.getLogger("ai_radar.scorer")
+
+if not GROQ_API:
+    logger.warning("GROQ_API_KEY is not set — scoring will fail")
 
 client = Groq(api_key=GROQ_API)
 
@@ -29,7 +35,8 @@ def call_groq(prompt):
         max_tokens=3000
     )
     raw_output = response.choices[0].message.content
-    print(response.choices[0].finish_reason, repr(response.choices[0].message.content))     
+    logger.debug("Groq raw → finish=%s content=%r",
+                 response.choices[0].finish_reason, raw_output)
     return parse_score(raw_output)
     
 def score_article(title: str, summary: str | None) -> int | None:
@@ -63,21 +70,21 @@ Summary: {clean_summary}"""
         return call_groq(prompt)
 
     except RateLimitError as e:
-        print(f"⚠️ [Rate Limit] Hitting limits for '{title[:30]}...'. Retrying after 3 seconds.")
+        logger.warning("Rate limit hit for '%s…'. Retrying in 3s.", title[:30])
         time.sleep(3.0)
 
         try:
             return call_groq(prompt)
         except Exception:
-            print("An Error has occured ,Try Again Later")
+            logger.error("Retry also failed for '%s…'", title[:30])
             return None
 
     except APIStatusError as e:
-        print(f"❌ [Groq API Error Status {e.status_code}] Failure on '{title[:30]}...'. Details: {e.message}")
+        logger.error("Groq API %d for '%s…': %s", e.status_code, title[:30], e.message)
         return None
         
     except Exception as e:
-        print(f"❌ [Unexpected System Error]: {str(e)}")
+        logger.error("Unexpected error scoring '%s…': %s", title[:30], e)
         return None
 
 

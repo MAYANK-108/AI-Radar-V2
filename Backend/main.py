@@ -1,13 +1,43 @@
-from fastapi import FastAPI,HTTPException,Depends,Query
+import os
+import logging
+from dotenv import load_dotenv
+
+load_dotenv()
+
+from fastapi import FastAPI, HTTPException, Depends, Query, Header
 from sqlalchemy.orm import Session
-from database import Base ,engine,get_db
+from database import Base, engine, get_db
 from models import Article
 from schemas import ArticleResponse
 from scraper import fetch_articles
-from scorer import score_article 
+from scorer import score_article
+from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy.exc import IntegrityError
 
-app = FastAPI()
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s  %(levelname)-8s  %(message)s",
+)
+logger = logging.getLogger("ai_radar")
+
+app = FastAPI(title="AI Radar V2", version="2.0.0")
+SCAN_KEY = os.getenv("SCAN_KEY")
+
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
 Base.metadata.create_all(bind=engine)
+
+
+@app.get("/health")
+def health_check():
+    return {"status": "ok", "version": "2.0.0"}
+
 
 @app.get("/articles", response_model=list[ArticleResponse])
 def get_articles(
@@ -34,7 +64,11 @@ def get_article(article_id: int, db: Session = Depends(get_db)):
     return article
 
 @app.post("/scan")
-def scan(db: Session = Depends(get_db)):
+def scan(x_scan_key: str | None = Header(default=None), db : Session = Depends(get_db)):
+    if not SCAN_KEY or x_scan_key != SCAN_KEY:
+        raise HTTPException(status_code=401, detail="Invalid scan key")
+    
+    logger.info("Scan triggered")
     articles = fetch_articles()
     new = skipped = failed = 0
 
@@ -49,14 +83,20 @@ def scan(db: Session = Depends(get_db)):
             failed += 1
             continue
 
-        db.add(Article(
-            title=item["title"],
-            url=item["url"],
-            source=item["source"],
-            score=score,
-            summary=item["summary"],
-        ))
-        db.commit()
-        new += 1
+        try:
+            db.add(Article(
+                title=item["title"],
+                url=item["url"],
+                source=item["source"],
+                score=score,
+                summary=item["summary"],
+            ))
+            db.commit()
+            new += 1
+        except IntegrityError:
+            db.rollback()
+            skipped += 1
 
-    return {"fetched": len(articles), "new": new, "skipped": skipped, "failed": failed}
+    result = {"fetched": len(articles), "new": new, "skipped": skipped, "failed": failed}
+    logger.info("Scan complete: %s", result)
+    return result

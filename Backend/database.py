@@ -14,7 +14,7 @@ db_name = os.getenv("database_name")
 Database_URL = f"postgresql://{db_username}:{db_pswd}@{db_host}:{db_port}/{db_name}"
 engine = create_engine(Database_URL)
 
-SessionLocal = sessionmaker(bind=engine)
+SessionLocal = sessionmaker(bind=engine, autocommit=False, autoflush=False)
 Base = declarative_base()
 
 def get_db():
