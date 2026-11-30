@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Radar V2</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="container">
+    <!-- Top Header -->
+    <header class="header">
+      <div>
+        <h1>AI Radar</h1>
+        <p class="subtitle">Latest AI tools &amp; news, scored by AI</p>
+      </div>
+      <span id="api-status" class="status-pill">Checking API...</span>
+    </header>
+
+    <!-- Filters & Scan Controls -->
+    <section class="controls">
+      <div class="filters">
+        <select id="source-filter" aria-label="Filter by source">
+          <option value="">All Sources</option>
+          <option value="TechCrunch">TechCrunch</option>
+          <option value="Hacker News">Hacker News</option>
+          <option value="Product Hunt">Product Hunt</option>
+        </select>
+
+        <select id="score-filter" aria-label="Filter by minimum score">
+          <option value="">Any Score</option>
+          <option value="8">Score 8+ (Top Tools)</option>
+          <option value="5">Score 5+</option>
+          <option value="3">Score 3+</option>
+        </select>
+      </div>
+
+      <form id="scan-form" class="scan-box">
+        <input type="password" id="scan-key" placeholder="Scan Key" aria-label="Scan Key" />
+        <button type="submit" id="scan-btn">Scan Now</button>
+      </form>
+    </section>
+
+    <!-- Feedback / Loading Message -->
+    <p id="status-msg" class="status-msg"></p>
+
+    <!-- Articles Grid (populated by app.js) -->
+    <main id="articles-list" class="grid"></main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
