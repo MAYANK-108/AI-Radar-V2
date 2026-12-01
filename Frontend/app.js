@@ -1,4 +1,10 @@
-const API_URL = "http://127.0.0.1:8000";
+const isLocal =
+  window.location.hostname === "127.0.0.1" ||
+  window.location.hostname === "localhost";
+
+const API_URL = isLocal
+  ? "http://127.0.0.1:8000"
+  : "https://beacon-1wji.onrender.com";
 
 // Grab HTML elements we need to update or listen to
 const apiStatus = document.getElementById("api-status");
