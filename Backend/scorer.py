@@ -10,7 +10,7 @@ load_dotenv()
 GROQ_API = os.getenv("GROQ_API_KEY")
 GROQ_MODEL = "openai/gpt-oss-20b"
 
-logger = logging.getLogger("ai_radar.scorer")
+logger = logging.getLogger("beacon.scorer")
 
 if not GROQ_API:
     logger.warning("GROQ_API_KEY is not set — scoring will fail")

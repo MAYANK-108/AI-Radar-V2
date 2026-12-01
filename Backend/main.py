@@ -18,9 +18,9 @@ logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s  %(levelname)-8s  %(message)s",
 )
-logger = logging.getLogger("ai_radar")
+logger = logging.getLogger("beacon")
 
-app = FastAPI(title="AI Radar V2", version="2.0.0")
+app = FastAPI(title="Beacon", version="1.0.0")
 SCAN_KEY = os.getenv("SCAN_KEY")
 
 
@@ -36,7 +36,7 @@ Base.metadata.create_all(bind=engine)
 
 @app.get("/health")
 def health_check():
-    return {"status": "ok", "version": "2.0.0"}
+    return {"status": "ok", "version": "1.0.0"}
 
 
 @app.get("/articles", response_model=list[ArticleResponse])
