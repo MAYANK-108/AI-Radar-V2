@@ -10,51 +10,69 @@ const API_URL = isLocal
 const apiStatus = document.getElementById("api-status");
 const sourceFilter = document.getElementById("source-filter");
 const scoreFilter = document.getElementById("score-filter");
-const scanForm = document.getElementById("scan-form");
-const scanKeyInput = document.getElementById("scan-key");
-const scanBtn = document.getElementById("scan-btn");
+const refreshBtn = document.getElementById("refresh-btn");
 const statusMsg = document.getElementById("status-msg");
 const articlesList = document.getElementById("articles-list");
 
-// 1. Check if the FastAPI backend is reachable
-async function checkHealth() {
-  try {
-    const res = await fetch(`${API_URL}/health`);
-    if (!res.ok) throw new Error();
-    apiStatus.textContent = "API Online";
-    apiStatus.className = "status-pill online";
-  } catch {
-    apiStatus.textContent = "API Offline";
-    apiStatus.className = "status-pill offline";
+// 1. Fetch with retry to survive free-tier cold starts (transient 502/503 or boot delay)
+async function fetchWithRetry(url, retries = 2, delayMs = 3000) {
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    try {
+      const res = await fetch(url);
+      if (res.ok) return res;
+      if (res.status < 500 || attempt === retries) {
+        throw new Error(`Server error: ${res.status}`);
+      }
+    } catch (err) {
+      if (attempt === retries) throw err;
+    }
+    await new Promise((resolve) => setTimeout(resolve, delayMs));
   }
 }
 
 // 2. Fetch articles from GET /articles using active filters
 async function loadArticles() {
+  refreshBtn.disabled = true;
   statusMsg.textContent = "Loading articles...";
+
+  // If the backend takes >3s, assume a Render free-tier cold start and tell the visitor
+  const coldStartTimer = setTimeout(() => {
+    apiStatus.textContent = "Waking API...";
+    apiStatus.className = "status-pill waking";
+    statusMsg.textContent =
+      "Waking up the backend server (free tier cold start, ~30–50s)... Please wait.";
+  }, 3000);
 
   const params = new URLSearchParams();
   if (sourceFilter.value) params.set("source", sourceFilter.value);
   if (scoreFilter.value) params.set("min_score", scoreFilter.value);
 
   try {
-    const res = await fetch(`${API_URL}/articles?${params}`);
-    if (!res.ok) throw new Error(`Server error: ${res.status}`);
-
+    const res = await fetchWithRetry(`${API_URL}/articles?${params}`);
     const articles = await res.json();
+
+    apiStatus.textContent = "API Online";
+    apiStatus.className = "status-pill online";
+
     renderArticles(articles);
     statusMsg.textContent =
       articles.length === 0
         ? "No articles match these filters."
         : `Showing ${articles.length} article(s)`;
   } catch (err) {
+    apiStatus.textContent = "API Offline";
+    apiStatus.className = "status-pill offline";
     articlesList.innerHTML = "";
-    statusMsg.textContent = "Could not load articles. Is the backend running?";
+    statusMsg.textContent =
+      "Could not reach the backend. Click Refresh to try again.";
     console.error(err);
+  } finally {
+    clearTimeout(coldStartTimer);
+    refreshBtn.disabled = false;
   }
 }
 
-// 3. Build and display article cards safely
+// 3. Build and display article cards safely (uses textContent to prevent XSS)
 function renderArticles(articles) {
   articlesList.innerHTML = "";
 
@@ -101,49 +119,10 @@ function renderArticles(articles) {
   });
 }
 
-// 4. Trigger POST /scan with the user's scan key
-async function handleScan(event) {
-  event.preventDefault();
-  const key = scanKeyInput.value.trim();
-
-  if (!key) {
-    statusMsg.textContent = "Please enter your Scan Key first.";
-    return;
-  }
-
-  scanBtn.disabled = true;
-  scanBtn.textContent = "Scanning...";
-  statusMsg.textContent = "Scraping RSS feeds and scoring with AI...";
-
-  try {
-    const res = await fetch(`${API_URL}/scan`, {
-      method: "POST",
-      headers: { "X-Scan-Key": key },
-    });
-
-    if (res.status === 401) {
-      statusMsg.textContent = "Invalid Scan Key.";
-      return;
-    }
-    if (!res.ok) throw new Error(`Scan failed: ${res.status}`);
-
-    const data = await res.json();
-    await loadArticles();
-    statusMsg.textContent = `Scan done — Fetched: ${data.fetched}, New: ${data.new}, Skipped: ${data.skipped}`;
-  } catch (err) {
-    statusMsg.textContent = "Scan failed. Check backend console for details.";
-    console.error(err);
-  } finally {
-    scanBtn.disabled = false;
-    scanBtn.textContent = "Scan Now";
-  }
-}
-
 // Event listeners
 sourceFilter.addEventListener("change", loadArticles);
 scoreFilter.addEventListener("change", loadArticles);
-scanForm.addEventListener("submit", handleScan);
+refreshBtn.addEventListener("click", loadArticles);
 
 // Initial load when the page opens
-checkHealth();
 loadArticles();

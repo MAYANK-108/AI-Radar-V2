@@ -1,0 +1,17 @@
+name: Scheduled Scan
+
+on:
+  schedule:
+    # Runs every 6 hours (UTC)
+    - cron: "0 */6 * * *"
+  workflow_dispatch: # Allows manual trigger from the GitHub Actions tab
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger Beacon scan endpoint
+        run: |
+          curl --fail --silent --show-error --max-time 180 \
+            -X POST "https://beacon-1wji.onrender.com/scan" \
+            -H "X-Scan-Key: ${{ secrets.SCAN_KEY }}"

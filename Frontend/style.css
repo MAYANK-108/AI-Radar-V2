@@ -65,6 +65,11 @@ body {
   border-color: var(--royal-blue);
 }
 
+.status-pill.waking {
+  color: #fbbf24;
+  border-color: #b45309;
+}
+
 .status-pill.offline {
   color: #fda4af;
   border-color: var(--burgundy);
@@ -79,8 +84,7 @@ body {
   margin-bottom: 1rem;
 }
 
-.filters,
-.scan-box {
+.filters {
   display: flex;
   gap: 0.5rem;
   flex-wrap: wrap;

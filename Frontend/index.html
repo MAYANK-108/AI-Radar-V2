@@ -4,6 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Beacon</title>
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='44' fill='%230e162e' stroke='%232563eb' stroke-width='8'/><circle cx='50' cy='50' r='16' fill='%23881337'/></svg>"
+  />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
@@ -14,10 +19,10 @@
         <h1>Beacon</h1>
         <p class="subtitle">Latest AI tools &amp; news, scored by AI</p>
       </div>
-      <span id="api-status" class="status-pill">Checking API...</span>
+      <span id="api-status" class="status-pill">Connecting...</span>
     </header>
 
-    <!-- Filters & Scan Controls -->
+    <!-- Filters & Refresh -->
     <section class="controls">
       <div class="filters">
         <select id="source-filter" aria-label="Filter by source">
@@ -35,13 +40,10 @@
         </select>
       </div>
 
-      <form id="scan-form" class="scan-box">
-        <input type="password" id="scan-key" placeholder="Scan Key" aria-label="Scan Key" />
-        <button type="submit" id="scan-btn">Scan Now</button>
-      </form>
+      <button type="button" id="refresh-btn">Refresh</button>
     </section>
 
-    <!-- Feedback / Loading Message -->
+    <!-- Feedback / Cold-Start / Loading Message -->
     <p id="status-msg" class="status-msg"></p>
 
     <!-- Articles Grid (populated by app.js) -->

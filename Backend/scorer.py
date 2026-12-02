@@ -11,28 +11,41 @@ GROQ_API = os.getenv("GROQ_API_KEY")
 GROQ_MODEL = "openai/gpt-oss-20b"
 
 logger = logging.getLogger("beacon.scorer")
+_client: Groq | None = None
 
-if not GROQ_API:
-    logger.warning("GROQ_API_KEY is not set — scoring will fail")
 
-client = Groq(api_key=GROQ_API)
+def _get_client() -> Groq | None:
+    """Lazily initialize the Groq client so importing scorer doesn't require an API key."""
+    global _client
+    if _client is not None:
+        return _client
+    if not GROQ_API:
+        logger.warning("GROQ_API_KEY is not set — scoring disabled")
+        return None
+    _client = Groq(api_key=GROQ_API)
+    return _client
 
-def parse_score(raw_content: str) -> int | None:
+
+def parse_score(raw_content: str | None) -> int | None:
     if not raw_content:
         return None
-    
-    match = re.search(r'\b(10|[1-9])\b', raw_content.strip())
+
+    match = re.search(r'(?<!-)\b(10|[1-9])\b', raw_content.strip())
     if match:
         score = int(match.group(1))
-        return max(1, min(score, 10)) 
+        return max(1, min(score, 10))
     return None
 
+
 def call_groq(prompt):
+    client = _get_client()
+    if client is None:
+        return None
     response = client.chat.completions.create(
-       model=GROQ_MODEL,
+        model=GROQ_MODEL,
         messages=[{"role": "user", "content": prompt}],
         temperature=0.0,
-        max_tokens=3000
+        max_tokens=3000,
     )
     raw_output = response.choices[0].message.content
     logger.debug("Groq raw → finish=%s content=%r",
