@@ -4,7 +4,7 @@ An AI news & tool aggregator that scrapes tech RSS feeds, scores each article fr
 
 ## Live Demo
 
-- **Web App (Vercel)**: https://beacon-gilt-mu.vercel.app/
+- **Web App (Vercel)**: https://beacon-mynks.vercel.app/
 - **API Docs (Render)**: https://beacon-1wji.onrender.com/docs
 
 > *Note: Hosted on Render's free tier — the first request after inactivity may take ~30–50 seconds while the server wakes up.*
